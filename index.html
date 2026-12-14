@@ -284,17 +284,17 @@
     let ouvindo = false;
 
     function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .split('&').join('&amp;')
+        .split('<').join('&lt;')
+        .split('>').join('&gt;')
+        .split('"').join('&quot;');
     }
 
-    function setStatus(msg, tipo = '') {
+    function setStatus(msg, tipo) {
       const el = document.getElementById('statusGeral');
-      el.textContent = msg;
+      el.textContent = msg || '';
       el.className = 'status' + (tipo ? ' ' + tipo : '');
     }
 
@@ -313,7 +313,7 @@
       const campo = document.getElementById('textoFala');
       const textoBase = campo.value.trim();
 
-      rec.onstart = () => {
+      rec.onstart = function () {
         ouvindo = true;
         const btn = document.getElementById('btnMic');
         btn.textContent = '⏹️ Parar Gravação';
@@ -321,7 +321,7 @@
         setStatus('Ouvindo... pode falar os alimentos e quantidades.');
       };
 
-      rec.onresult = (event) => {
+      rec.onresult = function (event) {
         let transcricao = '';
         for (let i = 0; i < event.results.length; i++) {
           transcricao += event.results[i][0].transcript;
@@ -329,11 +329,11 @@
         campo.value = (textoBase ? textoBase + ' ' : '') + transcricao.trim();
       };
 
-      rec.onerror = (event) => {
+      rec.onerror = function (event) {
         setStatus('Erro no microfone: ' + event.error, 'erro');
       };
 
-      rec.onend = () => {
+      rec.onend = function () {
         ouvindo = false;
         const btn = document.getElementById('btnMic');
         btn.textContent = '🎤 Falar Refeição';
@@ -371,10 +371,11 @@
     async function testarConexao() {
       const btn = document.getElementById('btnTestarConexao');
       btn.disabled = true;
-      setStatus('Testando conexão Worker → Google Sheets...');
+      setStatus('Testando conexão Worker -> Google Sheets...');
       try {
         const res = await chamarWorker({ acao: 'ping' });
-        setStatus('Conectado à planilha: ' + (res.sheets?.planilha || 'OK'), 'ok');
+        const nomePlanilha = res.sheets && res.sheets.planilha ? res.sheets.planilha : 'OK';
+        setStatus('Conectado à planilha: ' + nomePlanilha, 'ok');
       } catch (err) {
         setStatus('Falha na conexão: ' + err.message, 'erro');
       } finally {
@@ -394,7 +395,7 @@
       setStatus('Consultando IA e referências nutricionais...');
 
       try {
-        const res = await chamarWorker({ acao: 'interpretar', texto });
+        const res = await chamarWorker({ acao: 'interpretar', texto: texto });
         const dados = res.dados || {};
         itensAtuais = dados.itens || [];
         renderizarPerguntas(dados.perguntas || []);
@@ -425,7 +426,9 @@
         lista.innerHTML = '';
         return;
       }
-      lista.innerHTML = perguntas.map(p => `<li>${escapeHtml(p)}</li>`).join('');
+      lista.innerHTML = perguntas.map(function (p) {
+        return '<li>' + escapeHtml(p) + '</li>';
+      }).join('');
       box.classList.remove('hidden');
     }
 
@@ -441,54 +444,54 @@
 
       box.classList.remove('hidden');
 
-      container.innerHTML = itensAtuais.map((item, idx) => {
-        const opcoesRefeicao = REFEICOES.map(r =>
-          `<option value="${escapeHtml(r)}" ${item.refeicao === r ? 'selected' : ''}>${escapeHtml(r)}</option>`
-        ).join('');
+      container.innerHTML = itensAtuais.map(function (item, idx) {
+        const opcoesRefeicao = REFEICOES.map(function (r) {
+          const sel = item.refeicao === r ? ' selected' : '';
+          return '<option value="' + escapeHtml(r) + '"' + sel + '>' + escapeHtml(r) + '</option>';
+        }).join('');
 
-        return `
-          <div class="item-card">
-            <div class="item-header">
-              <div style="flex:1;">
-                <select onchange="atualizarCampo(${idx}, 'refeicao', this.value)">
-                  ${opcoesRefeicao}
-                </select>
-              </div>
-              ${item.gramas_estimada ? '<span class="tag-estimada">Peso estimado</span>' : ''}
-              <button type="button" class="btn-danger-sm" onclick="removerItem(${idx})">Remover</button>
-            </div>
+        const tagEst = item.gramas_estimada ? '<span class="tag-estimada">Peso estimado</span>' : '';
 
-            <div class="grid-2">
-              <div>
-                <label>Alimento</label>
-                <input type="text" value="${escapeHtml(item.alimento)}" onchange="atualizarCampo(${idx}, 'alimento', this.value)" />
-              </div>
-              <div>
-                <label>Gramas (g)</label>
-                <input type="number" step="0.1" value="${Number(item.gramas) || 0}" onchange="atualizarCampo(${idx}, 'gramas', parseFloat(this.value) || 0)" />
-              </div>
-            </div>
-
-            <div class="grid-4">
-              <div>
-                <label>Kcal Total</label>
-                <input type="number" step="0.1" value="${Number(item.kcal_tot) || 0}" onchange="atualizarCampo(${idx}, 'kcal_tot', parseFloat(this.value) || 0)" />
-              </div>
-              <div>
-                <label>Prot (g)</label>
-                <input type="number" step="0.1" value="${Number(item.prot_g) || 0}" onchange="atualizarCampo(${idx}, 'prot_g', parseFloat(this.value) || 0)" />
-              </div>
-              <div>
-                <label>Carb (g)</label>
-                <input type="number" step="0.1" value="${Number(item.carb_g) || 0}" onchange="atualizarCampo(${idx}, 'carb_g', parseFloat(this.value) || 0)" />
-              </div>
-              <div>
-                <label>Gord (g)</label>
-                <input type="number" step="0.1" value="${Number(item.gord_g) || 0}" onchange="atualizarCampo(${idx}, 'gord_g', parseFloat(this.value) || 0)" />
-              </div>
-            </div>
-          </div>
-        `;
+        return '' +
+          '<div class="item-card">' +
+            '<div class="item-header">' +
+              '<div style="flex:1;">' +
+                '<select onchange="atualizarCampo(' + idx + ', \'refeicao\', this.value)">' +
+                  opcoesRefeicao +
+                '</select>' +
+              '</div>' +
+              tagEst +
+              '<button type="button" class="btn-danger-sm" onclick="removerItem(' + idx + ')">Remover</button>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<div>' +
+                '<label>Alimento</label>' +
+                '<input type="text" value="' + escapeHtml(item.alimento) + '" onchange="atualizarCampo(' + idx + ', \'alimento\', this.value)" />' +
+              '</div>' +
+              '<div>' +
+                '<label>Gramas (g)</label>' +
+                '<input type="number" step="0.1" value="' + (Number(item.gramas) || 0) + '" onchange="atualizarCampo(' + idx + ', \'gramas\', parseFloat(this.value) || 0)" />' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid-4">' +
+              '<div>' +
+                '<label>Kcal Total</label>' +
+                '<input type="number" step="0.1" value="' + (Number(item.kcal_tot) || 0) + '" onchange="atualizarCampo(' + idx + ', \'kcal_tot\', parseFloat(this.value) || 0)" />' +
+              '</div>' +
+              '<div>' +
+                '<label>Prot (g)</label>' +
+                '<input type="number" step="0.1" value="' + (Number(item.prot_g) || 0) + '" onchange="atualizarCampo(' + idx + ', \'prot_g\', parseFloat(this.value) || 0)" />' +
+              '</div>' +
+              '<div>' +
+                '<label>Carb (g)</label>' +
+                '<input type="number" step="0.1" value="' + (Number(item.carb_g) || 0) + '" onchange="atualizarCampo(' + idx + ', \'carb_g\', parseFloat(this.value) || 0)" />' +
+              '</div>' +
+              '<div>' +
+                '<label>Gord (g)</label>' +
+                '<input type="number" step="0.1" value="' + (Number(item.gord_g) || 0) + '" onchange="atualizarCampo(' + idx + ', \'gord_g\', parseFloat(this.value) || 0)" />' +
+              '</div>' +
+            '</div>' +
+          '</div>';
       }).join('');
 
       atualizarBarraTotais();
@@ -523,7 +526,7 @@
     }
 
     function atualizarBarraTotais() {
-      const totais = itensAtuais.reduce((acc, it) => {
+      const totais = itensAtuais.reduce(function (acc, it) {
         acc.gramas += Number(it.gramas) || 0;
         acc.kcal += Number(it.kcal_tot) || 0;
         acc.prot += Number(it.prot_g) || 0;
@@ -532,13 +535,12 @@
         return acc;
       }, { gramas: 0, kcal: 0, prot: 0, carb: 0, gord: 0 });
 
-      document.getElementById('barraTotais').innerHTML = `
-        <span><strong>Total:</strong> ${totais.gramas.toFixed(0)}g</span>
-        <span><strong>Kcal:</strong> ${totais.kcal.toFixed(0)}</span>
-        <span><strong>P:</strong> ${totais.prot.toFixed(1)}g</span>
-        <span><strong>C:</strong> ${totais.carb.toFixed(1)}g</span>
-        <span><strong>G:</strong> ${totais.gord.toFixed(1)}g</span>
-      `;
+      document.getElementById('barraTotais').innerHTML =
+        '<span><strong>Total:</strong> ' + totais.gramas.toFixed(0) + 'g</span>' +
+        '<span><strong>Kcal:</strong> ' + totais.kcal.toFixed(0) + '</span>' +
+        '<span><strong>P:</strong> ' + totais.prot.toFixed(1) + 'g</span>' +
+        '<span><strong>C:</strong> ' + totais.carb.toFixed(1) + 'g</span>' +
+        '<span><strong>G:</strong> ' + totais.gord.toFixed(1) + 'g</span>';
     }
 
     async function salvarNaPlanilha() {
@@ -554,8 +556,8 @@
           payload: { itens: itensAtuais }
         });
 
-        const qtd = res.sheets?.quantidade || itensAtuais.length;
-        setStatus(`Sucesso! ${qtd} item(ns) gravado(s) na aba Lancamentos.`, 'ok');
+        const qtd = res.sheets && res.sheets.quantidade ? res.sheets.quantidade : itensAtuais.length;
+        setStatus('Sucesso! ' + qtd + ' item(ns) gravado(s) na aba Lancamentos.', 'ok');
         itensAtuais = [];
         document.getElementById('textoFala').value = '';
         document.getElementById('boxPerguntas').classList.add('hidden');
