@@ -92,6 +92,19 @@
       color: #fff;
     }
 
+    .btn-mic-sm {
+      background: var(--accent);
+      color: #082f49;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    .btn-mic-sm.ouvindo {
+      background: var(--danger);
+      color: #fff;
+    }
+
     .btn-primary {
       background: var(--success);
       color: #052e16;
@@ -102,6 +115,14 @@
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
+    }
+
+    .btn-save-sm {
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 6px 10px;
+      font-size: 0.8rem;
     }
 
     .btn-danger-sm {
@@ -169,6 +190,13 @@
     .resposta-row {
       display: flex;
       gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .resposta-row input {
+      flex: 1;
+      min-width: 180px;
     }
 
     .item-card {
@@ -185,6 +213,13 @@
       align-items: center;
       margin-bottom: 10px;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .item-acoes {
+      display: flex;
+      gap: 6px;
+      align-items: center;
     }
 
     .tag-estimada {
@@ -236,7 +271,7 @@
 
   <section class="card">
     <div class="mic-row">
-      <button type="button" class="btn-mic" id="btnMic" onclick="alternarVoz()">🎤 Falar Refeição</button>
+      <button type="button" class="btn-mic" id="btnMic" onclick="alternarVozPrincipal()">🎤 Falar Refeição</button>
       <button type="button" class="btn-secondary" onclick="limparTudo()">Limpar</button>
     </div>
 
@@ -251,7 +286,8 @@
     <h3>⚠️ Antes de gravar, a IA precisa confirmar:</h3>
     <ul id="listaPerguntas"></ul>
     <div class="resposta-row">
-      <input type="text" id="inputComplemento" placeholder="Responda aqui (ex.: frango grelhado, whey 120 kcal e 24g prot)" />
+      <input type="text" id="inputComplemento" placeholder="Responda aqui ou fale no microfone..." />
+      <button type="button" class="btn-mic-sm" id="btnMicComplemento" onclick="alternarVozComplemento()">🎤 Falar</button>
       <button type="button" class="btn-secondary" onclick="complementarAnalise()">Atualizar</button>
     </div>
   </section>
@@ -283,14 +319,15 @@
     let itensAtuais = [];
     let recognition = null;
     let ouvindo = false;
+    let alvoVoz = 'principal'; // 'principal' ou 'complemento'
 
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
       return String(str)
-        .split('&').join('&amp;')
-        .split('<').join('&lt;')
-        .split('>').join('&gt;')
-        .split('"').join('&quot;');
+        .split('&').join('&')
+        .split('<').join('<')
+        .split('>').join('>')
+        .split('"').join('"');
     }
 
     function setStatus(msg, tipo) {
@@ -299,7 +336,28 @@
       el.className = 'status' + (tipo ? ' ' + tipo : '');
     }
 
-    function iniciarReconhecimentoVoz() {
+    function atualizarBotoesVoz() {
+      const btnPrincipal = document.getElementById('btnMic');
+      const btnCompl = document.getElementById('btnMicComplemento');
+
+      if (ouvindo && alvoVoz === 'principal') {
+        btnPrincipal.textContent = '⏹️ Parar Gravação';
+        btnPrincipal.classList.add('ouvindo');
+      } else {
+        btnPrincipal.textContent = '🎤 Falar Refeição';
+        btnPrincipal.classList.remove('ouvindo');
+      }
+
+      if (ouvindo && alvoVoz === 'complemento') {
+        btnCompl.textContent = '⏹️ Parar';
+        btnCompl.classList.add('ouvindo');
+      } else {
+        btnCompl.textContent = '🎤 Falar';
+        btnCompl.classList.remove('ouvindo');
+      }
+    }
+
+    function iniciarReconhecimentoVoz(destino) {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
         setStatus('Reconhecimento de voz não suportado neste navegador.', 'erro');
@@ -311,15 +369,20 @@
       rec.continuous = false;
       rec.interimResults = true;
 
-      const campo = document.getElementById('textoFala');
+      const campo = destino === 'complemento'
+        ? document.getElementById('inputComplemento')
+        : document.getElementById('textoFala');
       const textoBase = campo.value.trim();
 
       rec.onstart = function () {
         ouvindo = true;
-        const btn = document.getElementById('btnMic');
-        btn.textContent = '⏹️ Parar Gravação';
-        btn.classList.add('ouvindo');
-        setStatus('Ouvindo... pode falar os alimentos e quantidades.');
+        alvoVoz = destino;
+        atualizarBotoesVoz();
+        setStatus(
+          destino === 'complemento'
+            ? 'Ouvindo sua resposta... fale o esclarecimento.'
+            : 'Ouvindo... pode falar os alimentos e quantidades.'
+        );
       };
 
       rec.onresult = function (event) {
@@ -336,24 +399,35 @@
 
       rec.onend = function () {
         ouvindo = false;
-        const btn = document.getElementById('btnMic');
-        btn.textContent = '🎤 Falar Refeição';
-        btn.classList.remove('ouvindo');
+        atualizarBotoesVoz();
         if (campo.value.trim()) {
-          setStatus('Fala capturada. Revise se quiser e clique em "Analisar com IA".', 'ok');
+          setStatus(
+            destino === 'complemento'
+              ? 'Resposta capturada. Clique em "Atualizar" para reanalisar.'
+              : 'Fala capturada. Revise se quiser e clique em "Analisar com IA".',
+            'ok'
+          );
         }
       };
 
       return rec;
     }
 
-    function alternarVoz() {
+    function alternarVoz(destino) {
       if (ouvindo && recognition) {
         recognition.stop();
         return;
       }
-      recognition = iniciarReconhecimentoVoz();
+      recognition = iniciarReconhecimentoVoz(destino);
       if (recognition) recognition.start();
+    }
+
+    function alternarVozPrincipal() {
+      alternarVoz('principal');
+    }
+
+    function alternarVozComplemento() {
+      alternarVoz('complemento');
     }
 
     async function chamarWorker(payload) {
@@ -376,7 +450,10 @@
       try {
         const res = await chamarWorker({ acao: 'ping' });
         const nomePlanilha = res.sheets && res.sheets.planilha ? res.sheets.planilha : 'OK';
-        setStatus('Conectado à planilha: ' + nomePlanilha, 'ok');
+        const qtdBase = res.sheets && Array.isArray(res.sheets.alimentos_confirmados)
+          ? res.sheets.alimentos_confirmados.length
+          : 0;
+        setStatus('Conectado à planilha: ' + nomePlanilha + ' (' + qtdBase + ' itens na base confirmada)', 'ok');
       } catch (err) {
         setStatus('Falha na conexão: ' + err.message, 'erro');
       } finally {
@@ -393,7 +470,7 @@
 
       const btn = document.getElementById('btnAnalisar');
       btn.disabled = true;
-      setStatus('Consultando IA e referências nutricionais...');
+      setStatus('Consultando base confirmada, IA e referências nutricionais...');
 
       try {
         const res = await chamarWorker({ acao: 'interpretar', texto: texto });
@@ -456,13 +533,16 @@
         return '' +
           '<div class="item-card">' +
             '<div class="item-header">' +
-              '<div style="flex:1;">' +
+              '<div style="flex:1; min-width:140px;">' +
                 '<select onchange="atualizarCampo(' + idx + ', \'refeicao\', this.value)">' +
                   opcoesRefeicao +
                 '</select>' +
               '</div>' +
               tagEst +
-              '<button type="button" class="btn-danger-sm" onclick="removerItem(' + idx + ')">Remover</button>' +
+              '<div class="item-acoes">' +
+                '<button type="button" class="btn-save-sm" onclick="salvarItemNaBase(' + idx + ')">⭐ Salvar Base</button>' +
+                '<button type="button" class="btn-danger-sm" onclick="removerItem(' + idx + ')">Remover</button>' +
+              '</div>' +
             '</div>' +
             '<div class="grid-2">' +
               '<div>' +
@@ -496,6 +576,45 @@
       }).join('');
 
       atualizarBarraTotais();
+    }
+
+    async function salvarItemNaBase(idx) {
+      const item = itensAtuais[idx];
+      if (!item) return;
+
+      const nomePadrao = String(item.alimento || '').trim();
+      if (!nomePadrao) {
+        setStatus('Informe o nome do alimento antes de salvar na base.', 'erro');
+        return;
+      }
+
+      const nomeCanonico = prompt('Nome oficial na base de alimentos confirmados:', nomePadrao);
+      if (!nomeCanonico || !nomeCanonico.trim()) return;
+
+      const apelidos = prompt(
+        'Apelidos ou palavras que você costuma falar (separados por vírgula):',
+        nomePadrao.toLowerCase()
+      );
+
+      setStatus('Salvando "' + nomeCanonico.trim() + '" na aba Alimentos_Confirmados...');
+
+      try {
+        await chamarWorker({
+          acao: 'salvar_alimento_confirmado',
+          payload: {
+            Nome_Canonico: nomeCanonico.trim(),
+            Apelido_ou_Falas: apelidos ? apelidos.trim() : '',
+            Gramas_Base: Number(item.gramas) || 100,
+            Kcal_Base: Number(item.kcal_tot) || 0,
+            Prot_g_base: Number(item.prot_g) || 0,
+            Carb_g_base: Number(item.carb_g) || 0,
+            Gord_g_base: Number(item.gord_g) || 0
+          }
+        });
+        setStatus('Salvo em Alimentos_Confirmados: ' + nomeCanonico.trim() + '!', 'ok');
+      } catch (err) {
+        setStatus('Erro ao salvar na base: ' + err.message, 'erro');
+      }
     }
 
     function atualizarCampo(idx, campo, valor) {
