@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KCC - Teste de Voz</title>
+<style>
+body {
+  background: #10151c;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 35px 20px;
+}
+button {
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: none;
+  background: #c89b3c;
+  font-size: 22px;
+  font-weight: bold;
+  margin: 35px auto;
+}
+button:disabled { opacity: .5; }
+#status { margin: 20px; color: #ddd; }
+#resultado {
+  margin: 25px auto;
+  padding: 15px;
+  background: #1a222d;
+  border-radius: 10px;
+  min-height: 50px;
+}
+</style>
+</head>
+<body>
+
+<h1>KCC</h1>
+<p>Teste de reconhecimento de voz</p>
+
+<button id="btn">FALAR</button>
+
+<div id="status">Aguardando...</div>
+<div id="resultado">Sua fala aparecerá aqui.</div>
+
+<script>
+const btn = document.getElementById('btn');
+const status = document.getElementById('status');
+const resultado = document.getElementById('resultado');
+
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+let recognition;
+let ouvindo = false;
+
+btn.addEventListener('click', function() {
+
+  if (!SpeechRecognition) {
+    status.textContent =
+      'ERRO: navegador sem suporte ao reconhecimento de voz.';
+    return;
+  }
+
+  if (ouvindo) {
+    recognition.stop();
+    return;
+  }
+
+  resultado.textContent = '';
+  status.textContent = 'Solicitando microfone...';
+
+  recognition = new SpeechRecognition();
+  recognition.lang = 'pt-BR';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onstart = function() {
+    ouvindo = true;
+    btn.textContent = 'PARAR';
+    status.textContent = 'MICROFONE ATIVO - PODE FALAR';
+  };
+
+  recognition.onresult = function(event) {
+    let texto = '';
+
+    for (let i = 0; i < event.results.length; i++) {
+      texto += event.results[i][0].transcript;
+    }
+
+    resultado.textContent = texto;
+  };
+
+  recognition.onerror = function(event) {
+    status.textContent = 'ERRO: ' + event.error;
+  };
+
+  recognition.onend = function() {
+    ouvindo = false;
+    btn.textContent = 'FALAR';
+
+    if (resultado.textContent) {
+      status.textContent = 'Fala capturada com sucesso!';
+    } else {
+      status.textContent += ' | Reconhecimento encerrado sem transcrição.';
+    }
+  };
+
+  try {
+    recognition.start();
+  } catch (erro) {
+    status.textContent = 'ERRO AO INICIAR: ' + erro.message;
+  }
+});
+</script>
+
+</body>
+</html>
