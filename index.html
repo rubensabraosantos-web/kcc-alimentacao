@@ -1,130 +1,580 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KCC - Teste de Voz</title>
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#10151c">
-<style>
-body {
-  background: #10151c;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 35px 20px;
-}
-button {
-  width: 170px;
-  height: 170px;
-  border-radius: 50%;
-  border: none;
-  background: #c89b3c;
-  font-size: 22px;
-  font-weight: bold;
-  margin: 35px auto;
-}
-button:disabled { opacity: .5; }
-#status { margin: 20px; color: #ddd; }
-#resultado {
-  margin: 25px auto;
-  padding: 15px;
-  background: #1a222d;
-  border-radius: 10px;
-  min-height: 50px;
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KCC — Registro Alimentar</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      max-width: 720px;
+      margin-inline: auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      margin: 0;
+      letter-spacing: 0.5px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .mic-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.05s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-mic {
+      flex: 1;
+      background: var(--accent);
+      color: #082f49;
+    }
+
+    .btn-mic.ouvindo {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: var(--success);
+      color: #052e16;
+      width: 100%;
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger-sm {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    textarea, input, select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    textarea {
+      min-height: 78px;
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 8px;
+      min-height: 20px;
+    }
+
+    .status.erro { color: #fca5a5; }
+    .status.ok { color: #86efac; }
+
+    .perguntas-box {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid var(--warning);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .perguntas-box h3 {
+      margin: 0 0 8px 0;
+      font-size: 0.95rem;
+      color: #fcd34d;
+    }
+
+    .perguntas-box ul {
+      margin: 0 0 10px 0;
+      padding-left: 18px;
+      font-size: 0.9rem;
+    }
+
+    .resposta-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .item-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .tag-estimada {
+      font-size: 0.72rem;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .totais-bar {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px;
+      background: var(--bg);
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body>
+  <header>
+    <h1>KCC • Calorias & Macros</h1>
+    <button type="button" class="badge" id="btnTestarConexao" onclick="testarConexao()">Testar Planilha</button>
+  </header>
 
-<h1>KCC</h1>
-<p>Teste de reconhecimento de voz</p>
+  <section class="card">
+    <div class="mic-row">
+      <button type="button" class="btn-mic" id="btnMic" onclick="alternarVoz()">🎤 Falar Refeição</button>
+      <button type="button" class="btn-secondary" onclick="limparTudo()">Limpar</button>
+    </div>
 
-<button id="btn">FALAR</button>
+    <label for="textoFala">Texto capturado (você também pode editar ou digitar):</label>
+    <textarea id="textoFala" placeholder="Ex.: Almoço, 150g de arroz branco, 100g de feijão e 180g de peito de frango grelhado..."></textarea>
 
-<div id="status">Aguardando...</div>
-<div id="resultado">Sua fala aparecerá aqui.</div>
+    <button type="button" class="btn-primary" id="btnAnalisar" onclick="analisarFala()">Analisar com IA</button>
+    <div class="status" id="statusGeral"></div>
+  </section>
 
-<script>
-const btn = document.getElementById('btn');
-const status = document.getElementById('status');
-const resultado = document.getElementById('resultado');
+  <section class="perguntas-box hidden" id="boxPerguntas">
+    <h3>⚠️ Antes de gravar, a IA precisa confirmar:</h3>
+    <ul id="listaPerguntas"></ul>
+    <div class="resposta-row">
+      <input type="text" id="inputComplemento" placeholder="Responda aqui (ex.: frango grelhado, whey 120 kcal e 24g prot)" />
+      <button type="button" class="btn-secondary" onclick="complementarAnalise()">Atualizar</button>
+    </div>
+  </section>
 
-const SpeechRecognition =
-  window.SpeechRecognition ||
-  window.webkitSpeechRecognition;
+  <section class="card hidden" id="boxConferencia">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <strong>Conferência dos Alimentos</strong>
+      <button type="button" class="btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="adicionarItemVazio()">+ Item</button>
+    </div>
 
-let recognition;
-let ouvindo = false;
+    <div id="listaItens"></div>
 
-btn.addEventListener('click', function() {
+    <div class="totais-bar" id="barraTotais"></div>
 
-  if (!SpeechRecognition) {
-    status.textContent =
-      'ERRO: navegador sem suporte ao reconhecimento de voz.';
-    return;
-  }
+    <button type="button" class="btn-primary" id="btnSalvar" onclick="salvarNaPlanilha()">Confirmar e Gravar na Planilha</button>
+  </section>
 
-  if (ouvindo) {
-    recognition.stop();
-    return;
-  }
+  <script>
+    const WORKER_URL = 'https://kcc-api.rubens-abrao-santos.workers.dev/';
+    const REFEICOES = [
+      'Cafe da Manha',
+      'Lanche Manha',
+      'Almoco',
+      'Lanche Tarde',
+      'Jantar',
+      'Lanche Noite'
+    ];
 
-  resultado.textContent = '';
-  status.textContent = 'Solicitando microfone...';
+    let itensAtuais = [];
+    let recognition = null;
+    let ouvindo = false;
 
-  recognition = new SpeechRecognition();
-  recognition.lang = 'pt-BR';
-  recognition.continuous = false;
-  recognition.interimResults = true;
-
-  recognition.onstart = function() {
-    ouvindo = true;
-    btn.textContent = 'PARAR';
-    status.textContent = 'MICROFONE ATIVO - PODE FALAR';
-  };
-
-  recognition.onresult = function(event) {
-    let texto = '';
-
-    for (let i = 0; i < event.results.length; i++) {
-      texto += event.results[i][0].transcript;
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
     }
 
-    resultado.textContent = texto;
-  };
-
-  recognition.onerror = function(event) {
-    status.textContent = 'ERRO: ' + event.error;
-  };
-
-  recognition.onend = function() {
-    ouvindo = false;
-    btn.textContent = 'FALAR';
-
-    if (resultado.textContent) {
-      status.textContent = 'Fala capturada com sucesso!';
-    } else {
-      status.textContent += ' | Reconhecimento encerrado sem transcrição.';
+    function setStatus(msg, tipo = '') {
+      const el = document.getElementById('statusGeral');
+      el.textContent = msg;
+      el.className = 'status' + (tipo ? ' ' + tipo : '');
     }
-  };
 
-  try {
-    recognition.start();
-  } catch (erro) {
-    status.textContent = 'ERRO AO INICIAR: ' + erro.message;
-  }
-});
-</script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .then(() => console.log('KCC instalado corretamente'))
-      .catch(error => console.error('Erro SW:', error));
-  });
-}
-</script>
+    function iniciarReconhecimentoVoz() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        setStatus('Reconhecimento de voz não suportado neste navegador.', 'erro');
+        return null;
+      }
+
+      const rec = new SpeechRecognition();
+      rec.lang = 'pt-BR';
+      rec.continuous = false;
+      rec.interimResults = true;
+
+      const campo = document.getElementById('textoFala');
+      const textoBase = campo.value.trim();
+
+      rec.onstart = () => {
+        ouvindo = true;
+        const btn = document.getElementById('btnMic');
+        btn.textContent = '⏹️ Parar Gravação';
+        btn.classList.add('ouvindo');
+        setStatus('Ouvindo... pode falar os alimentos e quantidades.');
+      };
+
+      rec.onresult = (event) => {
+        let transcricao = '';
+        for (let i = 0; i < event.results.length; i++) {
+          transcricao += event.results[i][0].transcript;
+        }
+        campo.value = (textoBase ? textoBase + ' ' : '') + transcricao.trim();
+      };
+
+      rec.onerror = (event) => {
+        setStatus('Erro no microfone: ' + event.error, 'erro');
+      };
+
+      rec.onend = () => {
+        ouvindo = false;
+        const btn = document.getElementById('btnMic');
+        btn.textContent = '🎤 Falar Refeição';
+        btn.classList.remove('ouvindo');
+        if (campo.value.trim()) {
+          setStatus('Fala capturada. Revise se quiser e clique em "Analisar com IA".', 'ok');
+        }
+      };
+
+      return rec;
+    }
+
+    function alternarVoz() {
+      if (ouvindo && recognition) {
+        recognition.stop();
+        return;
+      }
+      recognition = iniciarReconhecimentoVoz();
+      if (recognition) recognition.start();
+    }
+
+    async function chamarWorker(payload) {
+      const resp = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await resp.json();
+      if (!resp.ok || !json.ok) {
+        throw new Error(json.erro || 'Erro na comunicação com o servidor.');
+      }
+      return json;
+    }
+
+    async function testarConexao() {
+      const btn = document.getElementById('btnTestarConexao');
+      btn.disabled = true;
+      setStatus('Testando conexão Worker → Google Sheets...');
+      try {
+        const res = await chamarWorker({ acao: 'ping' });
+        setStatus('Conectado à planilha: ' + (res.sheets?.planilha || 'OK'), 'ok');
+      } catch (err) {
+        setStatus('Falha na conexão: ' + err.message, 'erro');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function analisarFala() {
+      const texto = document.getElementById('textoFala').value.trim();
+      if (!texto) {
+        setStatus('Fale ou digite os alimentos primeiro.', 'erro');
+        return;
+      }
+
+      const btn = document.getElementById('btnAnalisar');
+      btn.disabled = true;
+      setStatus('Consultando IA e referências nutricionais...');
+
+      try {
+        const res = await chamarWorker({ acao: 'interpretar', texto });
+        const dados = res.dados || {};
+        itensAtuais = dados.itens || [];
+        renderizarPerguntas(dados.perguntas || []);
+        renderizarItens();
+        setStatus('Análise concluída. Confira os dados antes de gravar.', 'ok');
+      } catch (err) {
+        setStatus('Erro ao analisar: ' + err.message, 'erro');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function complementarAnalise() {
+      const complemento = document.getElementById('inputComplemento').value.trim();
+      if (!complemento) return;
+
+      const campo = document.getElementById('textoFala');
+      campo.value = campo.value.trim() + '. Esclarecimento: ' + complemento;
+      document.getElementById('inputComplemento').value = '';
+      await analisarFala();
+    }
+
+    function renderizarPerguntas(perguntas) {
+      const box = document.getElementById('boxPerguntas');
+      const lista = document.getElementById('listaPerguntas');
+      if (!perguntas.length) {
+        box.classList.add('hidden');
+        lista.innerHTML = '';
+        return;
+      }
+      lista.innerHTML = perguntas.map(p => `<li>${escapeHtml(p)}</li>`).join('');
+      box.classList.remove('hidden');
+    }
+
+    function renderizarItens() {
+      const box = document.getElementById('boxConferencia');
+      const container = document.getElementById('listaItens');
+
+      if (!itensAtuais.length) {
+        box.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      box.classList.remove('hidden');
+
+      container.innerHTML = itensAtuais.map((item, idx) => {
+        const opcoesRefeicao = REFEICOES.map(r =>
+          `<option value="${escapeHtml(r)}" ${item.refeicao === r ? 'selected' : ''}>${escapeHtml(r)}</option>`
+        ).join('');
+
+        return `
+          <div class="item-card">
+            <div class="item-header">
+              <div style="flex:1;">
+                <select onchange="atualizarCampo(${idx}, 'refeicao', this.value)">
+                  ${opcoesRefeicao}
+                </select>
+              </div>
+              ${item.gramas_estimada ? '<span class="tag-estimada">Peso estimado</span>' : ''}
+              <button type="button" class="btn-danger-sm" onclick="removerItem(${idx})">Remover</button>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label>Alimento</label>
+                <input type="text" value="${escapeHtml(item.alimento)}" onchange="atualizarCampo(${idx}, 'alimento', this.value)" />
+              </div>
+              <div>
+                <label>Gramas (g)</label>
+                <input type="number" step="0.1" value="${Number(item.gramas) || 0}" onchange="atualizarCampo(${idx}, 'gramas', parseFloat(this.value) || 0)" />
+              </div>
+            </div>
+
+            <div class="grid-4">
+              <div>
+                <label>Kcal Total</label>
+                <input type="number" step="0.1" value="${Number(item.kcal_tot) || 0}" onchange="atualizarCampo(${idx}, 'kcal_tot', parseFloat(this.value) || 0)" />
+              </div>
+              <div>
+                <label>Prot (g)</label>
+                <input type="number" step="0.1" value="${Number(item.prot_g) || 0}" onchange="atualizarCampo(${idx}, 'prot_g', parseFloat(this.value) || 0)" />
+              </div>
+              <div>
+                <label>Carb (g)</label>
+                <input type="number" step="0.1" value="${Number(item.carb_g) || 0}" onchange="atualizarCampo(${idx}, 'carb_g', parseFloat(this.value) || 0)" />
+              </div>
+              <div>
+                <label>Gord (g)</label>
+                <input type="number" step="0.1" value="${Number(item.gord_g) || 0}" onchange="atualizarCampo(${idx}, 'gord_g', parseFloat(this.value) || 0)" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      atualizarBarraTotais();
+    }
+
+    function atualizarCampo(idx, campo, valor) {
+      if (!itensAtuais[idx]) return;
+      itensAtuais[idx][campo] = valor;
+      if (campo === 'gramas') {
+        itensAtuais[idx].gramas_estimada = false;
+      }
+      atualizarBarraTotais();
+    }
+
+    function removerItem(idx) {
+      itensAtuais.splice(idx, 1);
+      renderizarItens();
+    }
+
+    function adicionarItemVazio() {
+      itensAtuais.push({
+        refeicao: 'Almoco',
+        alimento: '',
+        gramas: 100,
+        gramas_estimada: false,
+        kcal_tot: 0,
+        prot_g: 0,
+        carb_g: 0,
+        gord_g: 0
+      });
+      renderizarItens();
+    }
+
+    function atualizarBarraTotais() {
+      const totais = itensAtuais.reduce((acc, it) => {
+        acc.gramas += Number(it.gramas) || 0;
+        acc.kcal += Number(it.kcal_tot) || 0;
+        acc.prot += Number(it.prot_g) || 0;
+        acc.carb += Number(it.carb_g) || 0;
+        acc.gord += Number(it.gord_g) || 0;
+        return acc;
+      }, { gramas: 0, kcal: 0, prot: 0, carb: 0, gord: 0 });
+
+      document.getElementById('barraTotais').innerHTML = `
+        <span><strong>Total:</strong> ${totais.gramas.toFixed(0)}g</span>
+        <span><strong>Kcal:</strong> ${totais.kcal.toFixed(0)}</span>
+        <span><strong>P:</strong> ${totais.prot.toFixed(1)}g</span>
+        <span><strong>C:</strong> ${totais.carb.toFixed(1)}g</span>
+        <span><strong>G:</strong> ${totais.gord.toFixed(1)}g</span>
+      `;
+    }
+
+    async function salvarNaPlanilha() {
+      if (!itensAtuais.length) return;
+
+      const btn = document.getElementById('btnSalvar');
+      btn.disabled = true;
+      setStatus('Gravando lançamentos na planilha...');
+
+      try {
+        const res = await chamarWorker({
+          acao: 'salvar',
+          payload: { itens: itensAtuais }
+        });
+
+        const qtd = res.sheets?.quantidade || itensAtuais.length;
+        setStatus(`Sucesso! ${qtd} item(ns) gravado(s) na aba Lancamentos.`, 'ok');
+        itensAtuais = [];
+        document.getElementById('textoFala').value = '';
+        document.getElementById('boxPerguntas').classList.add('hidden');
+        renderizarItens();
+      } catch (err) {
+        setStatus('Erro ao gravar: ' + err.message, 'erro');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function limparTudo() {
+      itensAtuais = [];
+      document.getElementById('textoFala').value = '';
+      document.getElementById('inputComplemento').value = '';
+      document.getElementById('boxPerguntas').classList.add('hidden');
+      renderizarItens();
+      setStatus('');
+    }
+  </script>
 </body>
 </html>
